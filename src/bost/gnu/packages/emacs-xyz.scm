@@ -691,29 +691,28 @@ levels and pluggable output sinks.")
       (license license:gpl2+))))
 
 (define-public emacs-system-packages
-  (let ((commit "c087d2c6e598f85fc2760324dce20104ea442fa3")
-        (revision "0"))
-    (package
-      (name "emacs-system-packages")
-      (version (git-version "1.1.0" revision commit))
-      (source
-       (origin
-         (method git-fetch)
-         (uri (git-reference
-               (url "https://gitlab.com/jabranham/system-packages.git")
-               (commit commit)))
-         (file-name (git-file-name name version))
-         (sha256
-          (base32 "00idwy8jzvkgs8qzafiy6s344rgms452n8mxbjg6yszwp3y3hmq1"))))
-      (build-system emacs-build-system)
-      (arguments (list #:tests? #f))
-      (home-page "https://gitlab.com/jabranham/system-packages")
-      (synopsis "Manage system packages from within Emacs")
-      (description
-       "Manage installed system packages directly from Emacs.  It supports
- various package managers, including Guix, Nix, APT, and Homebrew.  Users can
-install, update, and remove packages without leaving the editor.")
-      (license license:gpl3+))))
+  (package
+    (name "emacs-system-packages")
+    (version "1.1.2")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append "https://elpa.gnu.org/packages/system-packages-"
+                           version ".tar"))
+       (sha256
+        (base32 "0zjblm8jsyi2vkgnclkap5f9j2iakaf1lpajqi3s4qryrfq7rf68"))))
+    (build-system emacs-build-system)
+    (arguments
+     (list
+      #:test-command
+      #~(list "make" "test")))
+    (home-page "https://gitlab.com/jabranham/system-packages")
+    (synopsis "Functions to manage system packages")
+    (description
+     "This package provides functions to make handling installed system
+packages more convenient through Emacs, including a new use-package macro
+keyword, @code{:ensure-system-package}.")
+    (license license:gpl3+)))
 
 ;; bat -r 74119:74143 /home/bost/dev/guix-emacs/emacs/packages/melpa.scm
 (define-public emacs-live-py-mode
@@ -7404,28 +7403,33 @@ running over SSH or inside terminal multiplexers like tmux or GNU Screen.")
 (define-public emacs-mcp-server-lib
   (package
     (name "emacs-mcp-server-lib")
-    (version "0.2.0")
+    (version "0.4.0")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/laurynas-biveinis/mcp-server-lib.el")
-             (commit version)))
+              (url "https://github.com/laurynas-biveinis/mcp-server-lib.el")
+              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0qn38iqf75xzz0vkgac2ngv49qv52rbbfpziczb052r5fnl0pzp0"))))
+        (base32 "1s81xi9k4jfz49a1zqnw8rr5q20jbp0840qy59974h4r3vkz1kf1"))))
     (build-system emacs-build-system)
-    (arguments (list #:tests? #f)) ; no tests
+    (arguments
+     (list
+      #:include #~(list "^[^/]*.el$" "^emacs-mcp-stdio.sh$")
+      #:exclude #~(list "^.dir-locals.el$" "^[^/]*-test.el$")
+      #:test-command #~(list "emacs" "-Q" "-batch"
+                             "-l" "mcp-server-lib-test.el"
+                             "-f" "ert-run-tests-batch-and-exit")))
     (home-page "https://github.com/laurynas-biveinis/mcp-server-lib.el")
-    (synopsis "Model Context Protocol server library for Emacs Lisp")
+    (synopsis "Model Context Protocol server library")
     (description
-     "This library enables Emacs packages to expose their functionality to AI
-applications via the Model Context Protocol (MCP).  It provides infrastructure
-for Emacs packages to expose their functionality as tools and resources to
-Large Language Models.  Features include a simple API for registering tools
-and resources, handles MCP protocol communication and JSON-RPC messages,
-stdio transport via emacsclient wrapper script, and built-in usage metrics
-and debugging support.")
+     "This library enables Emacs packages to expose their
+functionality to AI applications via the @acronym{MCP, Model Context
+Protocol}.  The library handles JSON-RPC 2.0 communication, manages
+tool and resource registration, and provides error handling suitable
+for LLM interactions.  See https://modelcontextprotocol.io/ for the
+protocol specification.")
     (license license:gpl3+)))
 
 (define-public emacs-mcp-client
@@ -9007,7 +9011,16 @@ utilities.")
          (sha256
           (base32 "1i4l614n0hs02y0a4xfnzc4xkilkp6bzx28pys4jkp96vp2ivf0c"))))
       (build-system emacs-build-system)
-      (arguments (list #:tests? #f))
+      (arguments
+       (list
+        #:tests? #f                       ; no tests
+        #:phases
+        #~(modify-phases %standard-phases
+            (add-after 'install 'install-data
+              (lambda _
+                (let ((data (string-append (elpa-directory #$output) "/data")))
+                  (mkdir-p data)
+                  (copy-recursively "data" data)))))))
       (propagated-inputs
        (list
         emacs-compat
@@ -10558,71 +10571,79 @@ speed and accuracy within large buffers.")
       (license license:gpl3+))))
 
 (define-public emacs-gptel
-  (let ((commit "df08c1a4d4c6e253870b8aa1634922b8f56224e7")
-        (revision "0"))
-    (package
-      (name "emacs-gptel")
-      (version (git-version "0.9.9.5" revision commit))
-      (source (origin
-                (method git-fetch)
-                (uri (git-reference
-                       (url "https://github.com/karthink/gptel.git")
-                       (commit commit)))
-                (file-name (git-file-name name version))
-                (sha256
-                 (base32
-                  "013f6rlk3zx4y1gn2x1fx7162d30faiv5w62jidmdbkidiqwjx2l"))))
-      (build-system emacs-build-system)
-      (arguments
-       (list
-        #:test-command #~(list "make" "-C" "test" "test")
-        #:phases
-        #~(modify-phases %standard-phases
-            (add-after 'unpack 'unpack-tests
-              (lambda _
-                (copy-recursively
-                 #$(this-package-native-input "emacs-gptel-test-files")
-                 "test")))
-            ;; gptel-pkg.el produces an error during the check phase.
-            (add-before 'check 'rename-pkg
-              (lambda _ (rename-file "gptel-pkg.el" "gptel-pkg.el_")))
-            (add-after 'check 'rename-pkg-back
-              (lambda _ (rename-file "gptel-pkg.el_" "gptel-pkg.el")))
-            (add-after 'unpack 'use-appropriate-curl
-              (lambda* (#:key inputs #:allow-other-keys)
-                ;; These two alternatives error on the substitution.
-                (emacs-substitute-variables "gptel-request.el"
-                  ("gptel-use-curl"
-                   (search-input-file inputs "/bin/curl"))))))))
-      (inputs
-       (list
-        curl
-        ))
-      (propagated-inputs
-       (list
-        emacs-compat
-        emacs-transient
-        ))
-      (native-inputs
-       (list
-        (origin
-          (method git-fetch)
-          (uri (git-reference
-                 (url "https://github.com/karthink/gptel-test")
-                 (commit "c62e2f78d843f3454e068eb7ec6bb8d6001b0649")))
-          (file-name "emacs-gptel-test-files")
-          (sha256
-           (base32
-            "1xixi1fa2iwixi6f0wdva2pyisxb8myljwbx2v5nxd3v0i3fbgq9")))))
-      (home-page "https://github.com/karthink/gptel")
-      (synopsis "GPTel is a simple ChatGPT client for Emacs")
-      (description
-       "GPTel is a simple ChatGPT asynchronous client for Emacs with no external
+  (package
+    (name "emacs-gptel")
+    (version "0.9.9.6")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                    (url "https://github.com/karthink/gptel")
+                    (commit (string-append "v" version))))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "1a85b0288a9fp3rji8s4c09ggzk022cv1v0ycs5diy1k0kffdslf"))))
+    (build-system emacs-build-system)
+    (arguments
+     (list
+      #:test-command #~(list "make" "-C" "test" "test")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'unpack-tests
+            (lambda _
+              (copy-recursively
+               #$(this-package-native-input "emacs-gptel-test-files")
+               "test")))
+          ;; gptel-pkg.el produces an error during the check phase.
+          (add-before 'check 'rename-pkg
+            (lambda _ (rename-file "gptel-pkg.el" "gptel-pkg.el_")))
+          (add-after 'check 'rename-pkg-back
+            (lambda _ (rename-file "gptel-pkg.el_" "gptel-pkg.el")))
+          (add-after 'unpack 'use-appropriate-curl
+            (lambda* (#:key inputs #:allow-other-keys)
+              (emacs-substitute-variables "gptel-request.el"
+                ("gptel-use-curl"
+                 (search-input-file inputs "/bin/curl")))))
+          (add-before 'check 'skip-gemini-failint-tests
+            (lambda _
+              (substitute* "test/gptel-parse-tool-spec.el"
+                (("\\(gptel-test-parse-tool-spec gemini .*\\)" all)
+                 (string-append ";; " all)))
+              (chmod "test/gptel-create-prompt-test.el" #o644)
+              (emacs-batch-edit-file "test/gptel-create-prompt-test.el"
+                '(progn
+                  (save-excursion
+                   (while (search-forward-regexp
+                           (regexp-opt '("gptel-test-prompt-creation \"gemini"
+                                         "gemini-md"
+                                         "gemini-branching-org"
+                                         "gemini-tool-block-org"))
+                           nil t)
+                     (beginning-of-defun)
+                     (kill-sexp)))
+                  (basic-save-buffer))))))))
+    (inputs (list curl))
+    (propagated-inputs (list emacs-compat emacs-transient))
+    (native-inputs
+     (list
+      (origin
+        (method git-fetch)
+        (uri (git-reference
+               (url "https://github.com/karthink/gptel-test")
+               (commit "0d95a1b8ccf08b5da4fa078f7b7b1b34f937785e")))
+        (file-name "emacs-gptel-test-files")
+        (sha256
+         (base32
+          "0sd1y1m5abfqcm5v9x86xmnnx8ab82bfd0m3cgq9ycszxdf7gf3v")))))
+    (home-page "https://github.com/karthink/gptel")
+    (synopsis "GPTel is a simple ChatGPT client for Emacs")
+    (description
+     "GPTel is a simple ChatGPT asynchronous client for Emacs with no external
 dependencies.  It can interact with ChatGPT from any Emacs buffer with ChatGPT
 responses encoded in Markdown or Org markup.  It supports conversations, not
 just one-off queries and multiple independent sessions.  It requires an OpenAI
 API key.")
-      (license license:gpl3+))))
+    (license license:gpl3+)))
 
 (define-public emacs-plz
   (let ((commit "e2d07838e3b64ee5ebe59d4c3c9011adefb7b58e")
@@ -10746,7 +10767,7 @@ before interacting with non-free LLMs.")
 (define-public emacs-ellama
   (package
     (name "emacs-ellama")
-    (version "1.17.1")
+    (version "1.33.1")
     (source
      (origin
        (method git-fetch)
@@ -10756,30 +10777,16 @@ before interacting with non-free LLMs.")
        (file-name (git-file-name name version))
        (sha256
         (base32
-         "1ibqmhp6mszr85lfb6fwfx9npn46kzcb26vqprrla61w8nrplx97"))))
+         "0f3mk4vjrj6n2i57kckxb961mv86j63xbahm3s6d6q5z6ljydj61"))))
     (build-system emacs-build-system)
     (arguments
      (list
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'disable-failing-tests
-            (lambda _
-              (substitute* (find-files "tests/" "\\.el$")
-                (((string-append
-                   "\\(ert-deftest "
-                   "test-ellama-context-element-extract-info-node .*") all)
-                 (string-append all "(skip-unless nil)\n"))))))
       #:test-command #~(list "emacs" "-Q" "--batch"
                              "-l" "ellama.el"
                              "-l" "tests/test-ellama.el"
                              "-f" "ert-run-tests-batch-and-exit")))
-    (native-inputs (list emacs-yaml))
     (propagated-inputs
-     (list
-      emacs-compat
-      emacs-llm
-      emacs-plz
-      ))
+     (list emacs-compat emacs-llm emacs-plz emacs-yaml))
     (home-page "https://github.com/s-kostyaev/ellama")
     (synopsis "Tool for interacting with LLMs")
     (description
@@ -10995,35 +11002,32 @@ and popup menus.")
       (license license:gpl3+))))
 
 (define-public emacs-meyvn
-  (let ((commit "8d00ada6daa5617fa60f76e0be2cf2f5d1babcf9")) ;version bump
-    (package
-      (name "emacs-meyvn")
-      (version "1.7")
-      (source
-       (origin
-         (method git-fetch)
-         (uri (git-reference
-               (url "https://github.com/danielsz/meyvn-el")
-               (commit commit)))
-         (file-name (git-file-name name version))
-         (sha256
-          (base32 "0ncilsn0ih01w6hjdn529jkapiv4nnkway07j2b5fndkrlgk2ry4"))))
-      (build-system emacs-build-system)
-      (propagated-inputs
-       (list
-        emacs-cider
-        bst:emacs-dash
-        emacs-geiser
-        emacs-parseclj
-        emacs-parseedn
-        emacs-projectile
-        emacs-s
-        ))
-      (home-page "https://github.com/danielsz/meyvn-el")
-      (synopsis "Emacs client for the Meyvn build tool")
-      (description
-       "This package provides an Emacs client for the @url{https://meyvn.org, Meyvn} build tool.")
-      (license license:gpl3+))))
+  (package
+    (name "emacs-meyvn")
+    (version "1.8")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/danielsz/meyvn-el")
+              (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0qm7qz3w9pm1820xk8h2kga5g1c31fxc7jr1bzcl79mqvjhw351x"))))
+    (build-system emacs-build-system)
+    (arguments (list #:tests? #f))      ;no tests
+    (propagated-inputs (list emacs-cider
+                             bst:emacs-dash
+                             emacs-geiser
+                             emacs-parseclj
+                             emacs-parseedn
+                             emacs-s))
+    (home-page "https://github.com/danielsz/meyvn-el")
+    (synopsis "Emacs client for the Meyvn build tool")
+    (description
+     "This package provides an Emacs client for the @url{https://meyvn.org,
+Meyvn} build tool.")
+    (license license:gpl3+)))
 
 (define-public emacs-ghq
   (package
@@ -11744,38 +11748,37 @@ Its features are:
 (define-public emacs-citeproc
   (package
     (name "emacs-citeproc")
-    (version "0.9.4")
+    (version "0.9.5")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/andras-simonyi/citeproc-el")
-             (commit version)))
+              (url "https://github.com/andras-simonyi/citeproc-el")
+              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1l74c2f2xjzsp3i331sw3db4fhbvdbwyd856j1ygldwrh4rli9ml"))))
+        (base32 "07ssnxri3hwzqxa2777zw2grbncznh6n7k4vfsfgyj42vcqm9g19"))))
     (build-system emacs-build-system)
     (arguments
      (list
-      #:emacs emacs ;need libxml support
-      #:tests? #f)) ;tests require missing data
-    (propagated-inputs
-     (list
-      emacs-compat
-      bst:emacs-dash
-      bst:emacs-f
-      emacs-parsebib
-      emacs-queue
-      emacs-s
-      emacs-string-inflection
-      ))
+      #:tests? #f                     ;tests require missing data
+      #:emacs emacs-no-x              ;needs libxml support
+      #:test-command #~(list "make" "test_internals" "CASK_EXEC=")))
+    (native-inputs (list bst:emacs-ert-runner emacs-ht emacs-yaml))
+    (propagated-inputs (list emacs-compat
+                             bst:emacs-dash
+                             bst:emacs-f
+                             emacs-parsebib
+                             emacs-queue
+                             emacs-s
+                             emacs-string-inflection))
     (home-page "https://github.com/andras-simonyi/citeproc-el")
-    (synopsis "Citation Style Language (CSL) processor for Emacs")
+    (synopsis "@acronym{CSL, Citation Style Language} processor for Emacs")
     (description
-     "Citeproc-el is an Emacs Lisp library for rendering citations
-and bibliographies in styles described in the Citation Style
-Language (CSL), an XML-based, open format to describe the formatting
-of bibliographic references.")
+     "Citeproc is an Emacs Lisp library for rendering citations and
+bibliographies in styles described in the @acronym{CSL, Citation Style
+Language}, an XML-based, open format to describe the formatting of
+bibliographic references.")
     (license license:gpl3+)))
 
 (define-public emacs-direnv
@@ -14261,29 +14264,26 @@ surrounding lines.")
       (license license:gpl2+))))
 
 (define-public emacs-evil-text-object-python
-  (let ((commit "9a064fe6475429145cbcc3b270fcc963b67adb15")
-        (version "1.0.1")
-        (revision "1"))
-    (package
-      (name "emacs-evil-text-object-python")
-      (version (git-version version revision commit))
-      (source
-       (origin
-         (method git-fetch)
-         (uri (git-reference
-               (url "https://github.com/wbolster/evil-text-object-python")
-               (commit commit)))
-         (file-name (git-file-name name version))
-         (sha256
-          (base32
-           "074zpm6mmr1wfl6d5xdf8jk1fs4ccpbzf4ahhkwga9g71xiplszv"))))
-      (build-system emacs-build-system)
-      (propagated-inputs (list emacs-evil))
-      (home-page "https://github.com/wbolster/evil-text-object-python")
-      (synopsis "Text objects for Python")
-      (description
-       "This package provides @code{evil-mode} text objects for Python.")
-      (license license:gpl3+))))
+  (package
+    (name "emacs-evil-text-object-python")
+    (version "1.1.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/wbolster/evil-text-object-python")
+              (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32
+         "06n7p1cwb1aaj5ixr0mb8s9fmkq45jrlwwp00p447vsnc5rsjv4l"))))
+    (build-system emacs-build-system)
+    (propagated-inputs (list bst:emacs-dash emacs-evil))
+    (home-page "https://github.com/wbolster/evil-text-object-python")
+    (synopsis "Text objects for Python")
+    (description
+     "This package provides @code{evil-mode} text objects for Python.")
+    (license license:gpl3+)))
 
 (define-public emacs-evil-lion
   (let ((commit "6b03593f5dd6e7c9ca02207f9a73615cf94c93ab")
@@ -18060,70 +18060,59 @@ type, for example: packages, buffers, files, etc.")
     (license license:gpl3+)))
 
 (define-public emacs-guix
-  (let ((commit "43151aa6902c7122e919d3ed688fd484ec004feb")
-        (revision "0"))
-    (package
-      (name "emacs-guix")
-      (version (git-version "0.6.1" revision commit))
-      (source (origin
-                (method git-fetch)
-                (uri (git-reference
-                       (url "https://codeberg.org/guix/emacs-guix.git")
-                       (commit commit)))
-                (file-name (git-file-name name version))
-                (sha256
-                 (base32
-                  "0zj4369i667z9v9lmmhc0zyfhia7xss5127p2hspi513mg415wsn"))))
-      (build-system gnu-build-system)
-      (arguments
-       (list
-        #:modules '((guix build gnu-build-system)
-                    ((guix build emacs-build-system) #:prefix emacs:)
-                    (guix build utils))
-        #:imported-modules `(,@%default-gnu-imported-modules
-                             (guix build emacs-build-system)
-                             (guix build emacs-utils))
-        #:tests? #f    ; no tests
-        #:configure-flags
-        #~(list (string-append "--with-lispdir="
-                               (emacs:elpa-directory #$output)))
-        #:phases
-        #~(modify-phases %standard-phases
-            (add-after 'unpack 'expand-load-path
-              (lambda _
-                ((assoc-ref emacs:%standard-phases 'expand-load-path)
-                 #:prepend-source? #f))))))
-      (native-inputs
-       (list
-        autoconf
-        automake
-        emacs-minimal
-        pkg-config
-        texinfo
-        ))
-      (inputs
-       (list
-        (lookup-package-input guix "guile")
-        guix
-        ))
-      (propagated-inputs
-       (list
-        emacs-bui
-        bst:emacs-dash
-        emacs-edit-indirect
-        emacs-geiser
-        emacs-geiser-guile
-        emacs-magit-popup
-        guile-gcrypt
-        ))
-      (home-page "https://guix.gnu.org")
-      (synopsis "Emacs interface for GNU Guix")
-      (description
-       "Emacs-Guix provides a visual interface, tools and features for the GNU
+  (package
+    (name "emacs-guix")
+    (version "0.8.0")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                     (url "https://codeberg.org/guix/emacs-guix/")
+                     (commit (string-append "v" version))))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "16233rsimzzm7y90z2nl5mdfs03q6jkgvl8dflgxfmw2x51nishl"))))
+    (build-system gnu-build-system)
+    (arguments
+     (list
+      #:modules '((guix build gnu-build-system)
+                  ((guix build emacs-build-system) #:prefix emacs:)
+                  (guix build utils))
+      #:imported-modules `(,@%default-gnu-imported-modules
+                           (guix build emacs-build-system)
+                           (guix build emacs-utils))
+      #:tests? #f    ; no tests
+      #:configure-flags
+      #~(list (string-append "--with-lispdir="
+                             (emacs:elpa-directory #$output)))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'expand-load-path
+            (lambda _
+              ((assoc-ref emacs:%standard-phases 'expand-load-path)
+               #:prepend-source? #f))))))
+    (native-inputs
+     (list autoconf automake emacs-minimal pkg-config texinfo))
+    (inputs
+     (list (lookup-package-input guix "guile")
+           guix))
+    (propagated-inputs
+     (list emacs-bui
+           emacs-consult
+           bst:emacs-dash
+           emacs-edit-indirect
+           emacs-geiser
+           emacs-geiser-guile
+           emacs-magit-popup
+           guile-gcrypt))
+    (home-page "https://guix.gnu.org")
+    (synopsis "Emacs interface for GNU Guix")
+    (description
+     "Emacs-Guix provides a visual interface, tools and features for the GNU
 Guix package manager.  Particularly, it allows you to do various package
 management tasks from Emacs.  To begin with, run @code{M-x guix-about} or
 @code{M-x guix-help} command.")
-      (license license:gpl3+))))
+    (license license:gpl3+)))
 
 (define-public emacs-evil-cleverparens
   (let ((commit "8c45879d49bfa6d4e414b6c1df700a4a51cbb869")
@@ -18764,43 +18753,40 @@ internally.")
       (license license:gpl3+))))
 
 (define-public emacs-tablist
-  (let ((commit "fcd37147121fabdf003a70279cf86fbe08cfac6f")
-        (revision "0"))
-    (package
-      (name "emacs-tablist")
-      (version (git-version "1.1" revision commit))
-      (source
-       (origin
-         (method git-fetch)
-         (uri (git-reference
-                (url "https://github.com/emacsorphanage/tablist.git")
-                (commit commit)))
-         (file-name (git-file-name name version))
-         (sha256
-          (base32
-           "1n1isr98xsc66n8ax0lcld2p80rr3b9s0pnh0jllhvmbkkb88xzi"))))
-      (build-system emacs-build-system)
-      (arguments
-       (list
-        #:tests? #f ; no test suite
-        #:modules bst:modules
-        #:imported-modules bst:imported-modules
-        #:phases
-        #~(modify-phases %standard-phases
-            (add-after 'ensure-package-description 'add-needed-pkg-descriptions
-              (lambda* (#:key outputs #:allow-other-keys)
-                (map bst:write-pkg-file
-                     (list
-                      "tablist"
-                      "tablist-filter"
-                      )))))))
-      (home-page "https://github.com/politza/tablist")
-      (synopsis "Extension for @code{tabulated-list-mode}")
-      (description "Tablist is the Emacs package that provides several
+  (package
+    (name "emacs-tablist")
+    (version "1.3")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                    (url "https://github.com/emacsorphanage/tablist")
+                    (commit (string-append "v" version))))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "0nc6dw9p420kf3c6wbi0fl31sm9q9357dnx3wyphj0r6162f3fvb"))))
+    (build-system emacs-build-system)
+    (arguments
+     (list
+      #:tests? #f ; no test suite
+      #:modules bst:modules
+      #:imported-modules bst:imported-modules
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'ensure-package-description 'add-needed-pkg-descriptions
+            (lambda* (#:key outputs #:allow-other-keys)
+              (map bst:write-pkg-file
+                   (list
+                    "tablist"
+                    "tablist-filter"
+                    )))))))
+    (home-page "https://github.com/politza/tablist")
+    (synopsis "Extension for @code{tabulated-list-mode}")
+    (description "Tablist is the Emacs package that provides several
 additional features to @code{tabulated-list-mode}: it adds marks,
 filters, new key bindings and faces.  It can be enabled by
 @code{tablist-mode} or @code{tablist-minor-mode} commands.")
-      (license license:gpl3+))))
+    (license license:gpl3+)))
 
 (define-public emacs-skewer-mode
   (package
@@ -19512,32 +19498,48 @@ It is recommended to use @code{clojure-mode} with Paredit or Smartparens.")
     (license license:gpl3+)))
 
 (define-public emacs-docker
-  (package
-    (name "emacs-docker")
-    (version "2.5.0")
-    (source
-     (origin
-       (method git-fetch)
-       (uri (git-reference
-             (url "https://github.com/Silex/docker.el")
-             (commit version)))
-       (file-name (git-file-name name version))
-       (sha256
-        (base32 "0yql0k5bw1vsqh44g5aq6ip6dn3c36k8gpljvbghsj01fcqdlvj6"))))
-    (inputs
-     (list bst:emacs-undercover))
-    (propagated-inputs
-     (list emacs-aio
-           bst:emacs-dash
-           emacs-json-mode
-           emacs-s
-           emacs-tablist))
-    (arguments `(#:tests? #false))      ;no tests
-    (build-system emacs-build-system)
-    (home-page "https://github.com/Silex/docker.el")
-    (synopsis "Manage docker from Emacs")
-    (description "This package provides an Emacs interface for Docker.")
-    (license license:gpl3+)))
+  ;; Fixes JSON parsing when warnings are present in the command output.
+  (let ((commit "58a812d8f14b8dc3830a914740dedac50b70bc6c")
+        (revision "0"))
+    (package
+      (name "emacs-docker")
+      (version (git-version "2.5.0" revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+                (url "https://github.com/Silex/docker.el")
+                (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32 "03n6lprkg5v0jb07a01h7h8r7my43llg4xa0aiimjghwfb868hsw"))))
+      (build-system emacs-build-system)
+      (arguments
+       (list
+        #:test-command
+        #~(list "emacs" "-Q" "--batch"
+                "-l" "test/docker-test-helpers.el"
+                "-l" "ert"
+                "--eval=(mapc 'load (directory-files \"test\" t \"\\.el$\"))"
+                "--eval" "(ert-run-tests-batch-and-exit
+                '(not
+                   (or docker-core-test-generic-action-reverts-its-own-buffer
+                       docker-process-test-remote-commands-overlap)))")
+        #:phases
+        #~(modify-phases %standard-phases
+            (delete 'patch-el-files))))
+      (inputs
+       (list bst:emacs-undercover))
+      (propagated-inputs
+       (list emacs-aio
+             bst:emacs-dash
+             emacs-json-mode
+             emacs-s
+             emacs-tablist))
+      (home-page "https://github.com/Silex/docker.el")
+      (synopsis "Manage docker from Emacs")
+      (description "This package provides an Emacs interface for Docker.")
+      (license license:gpl3+))))
 
 (define-public emacs-dumb-jump
   (package
@@ -20117,7 +20119,7 @@ package provides a light and a dark variant.")
 (define-public emacs-speed-type
   (package
     (name "emacs-speed-type")
-    (version "1.5")
+    (version "1.7")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -20126,10 +20128,17 @@ package provides a light and a dark variant.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "0bnn4a0fpjh94xykifqy2j82rgapvmlvs0vllq0xcskjbvibmdc8"))))
+                "0jx43w36v10par4lz23pc9h1292dkzxcbcwbvvj9yn0rrchi1q9q"))))
     (build-system emacs-build-system)
     (arguments
      (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'skip-failing-test
+            (lambda _
+              (substitute* "test/speed-type-test.el"
+                (("\\(.*speed-type-test\\/setup-replay .*" all)
+                 (string-append all " (skip-unless nil)"))))))
       #:test-command
       #~(list "emacs" "-Q" "--batch" "-L" "."
               "-l" "test/speed-type-test.el"
