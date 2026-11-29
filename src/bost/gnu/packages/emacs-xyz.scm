@@ -19114,7 +19114,7 @@ as a command in AUCTeX and supports customization through Emacs variables.")
 
 (define-public emacs-spacemacs
   (let ((commit
-         "39008621588cee6e04f3a756a71a03073a5d9b17" ; spgx-squashed
+         "cee04137c45ab3c0dcbddfdb250a38c56cbe6cf2" ; spgx
          )
         (revision "0"))
     (package
@@ -19129,7 +19129,7 @@ as a command in AUCTeX and supports customization through Emacs variables.")
          (file-name (git-file-name name version))
          (sha256
           (base32
-           "0a4d5ljvfggs0q3q7v1c3iag703lk3z4grjzgc36ziy162wd5dfq" ; spgx-squashed
+           "1dl991calqrj7wvkcrzq0m7436g10rvzfbvrahs7llia843y9mda" ; spgx
            ))))
       (build-system emacs-build-system)
       (arguments
