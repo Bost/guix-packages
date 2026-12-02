@@ -4,6 +4,7 @@
 
 (define-module (bost common monad)
   #:use-module (bost common core)
+  #:use-module ((bost common exec) #:select (wait-status->exit-code))
   #:use-module (bost common plist)
   #:use-module (guix monads)       ; bind, return, define-monad
 
@@ -11,6 +12,7 @@
             compose-commands-guix-shell
             compose-commands-guix-shell-dry-run
             compose-shell-commands
+            guix-shell-command-failure
             ))
 
 (define m (module-name-for-logging))
@@ -45,30 +47,32 @@
    ;; String containing the parameters of the next command
    lst-params))
 
+(define (guix-shell-command-failure command status)
+  "Return a pipeline failure with COMMAND and its exit code, or #f on success.
+STATUS is the wait status returned by system* or close-pipe."
+  (let ((code (wait-status->exit-code status)))
+    (and (not (zero? code)) (list 'command-failed command code))))
+
+(define (guix-shell-command-failure? value)
+  (and (pair? value) (eq? (car value) 'command-failed)))
+
 (define-inlinable (guix-shell-bind mv mf)
-  "Contains (mf lst-params)"
-  ;; (format #t "\n")
-  ;; (format #t "mv: ~a\n" mv)
-  ;; (format #t "mf: ~a; (list? mf): ~a\n" mf (list? mf))
-  (if (and (list? mf) (equal? (car mf) 'override-mv))
-      (begin
-        ;; (format #t "mf: (cdr mf): ~a\n" (cdr mf))
-        (guix-shell-return (cdr mf)))
-      (let* [(lst-output-of-previous-cmd (car mv))
-             (lst-params (cadr mv))]
-        (if (equal? lst-output-of-previous-cmd lst-params)
+  (cond
+   ((guix-shell-command-failure? mv) mv)
+   ((and (list? mf) (equal? (car mf) 'override-mv))
+    (guix-shell-return (cdr mf)))
+   ((equal? (car mv) (cadr mv))
+    (let ((params (cadr mv)))
+      (format #t "~s… " `(,mf ,params))
+      (let ((result (mf params)))
+        (if (guix-shell-command-failure? result)
+            result
             (begin
-              (format #t "~s… " `(,mf ,lst-params))
-              ;; (format #t "~s…\n" `(,mf ,lst-params))
-              (mf lst-params)
-              ;; (format #t "~s… done\n" `(,mf ,lst-params))
               (format #t "done\n")
-              ;; enforce manual command params specification by returning an
-              ;; empty list
-              (guix-shell-return '()))
-            (begin
-              (error-command-failed m)
-              mv)))))
+              (guix-shell-return '()))))))
+   (else
+    (error-command-failed m)
+    mv)))
 
 (define-inlinable (guix-shell-dry-run-bind mv mf)
   "Does NOT contain (mf lst-params)"
