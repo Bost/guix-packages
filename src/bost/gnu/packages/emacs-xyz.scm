@@ -3953,8 +3953,8 @@ configurations.")
     (license license:gpl3+)))
 
 (define-public emacs-tweaks
-  (let ((commit "d8ad554481e813b4c3d764f5f0bdd3925b86b623")
-        (revision "3"))
+  (let ((commit "6d9315c07cabcf6053ea0a17dcfbe14aa8d2e396")
+        (revision "4"))
     (package
       (name "emacs-tweaks")
       (version (git-version "0" revision commit))
@@ -3966,7 +3966,7 @@ configurations.")
                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "11l7l2mzybfdqivpcs1xsd3dgx9v731v6vcvb862i9h6v6y30jdw"))))
+          (base32 "1ymf3fx89xw33a7b787pmas4l8c107ajpac9fw4rfc4aim6cc7mg"))))
       (build-system emacs-build-system)
       (propagated-inputs
        (list
