@@ -255,9 +255,11 @@
    accept-or-exit
 
    ;; (bost common monad)
+   compose-commands
+   compose-commands-dry-run
+   compose-shell-commands
    compose-commands-guix-shell
    compose-commands-guix-shell-dry-run
-   compose-shell-commands
 
    ;; (bost common pretty-print)
    pretty-print->string

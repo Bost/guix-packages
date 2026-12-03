@@ -1,6 +1,6 @@
 ;;; The two `(guix monads)'-based command-composition pipelines used by
 ;;; the scm-bin CLI utilities: a plain shell-command monad and a
-;;; guix-shell one (plus its dry-run variant).
+;;; command-sequencing monad with a dry-run variant.
 
 (define-module (bost common monad)
   #:use-module (bost common core)
@@ -9,9 +9,11 @@
   #:use-module (guix monads)       ; bind, return, define-monad
 
   #:export (
+            compose-commands
+            compose-commands-dry-run
+            compose-shell-commands
             compose-commands-guix-shell
             compose-commands-guix-shell-dry-run
-            compose-shell-commands
             guix-shell-command-failure
             ))
 
@@ -99,10 +101,23 @@ STATUS is the wait status returned by system* or close-pipe."
               (error-command-failed m)
               mv)))))
 
-(define-monad compose-commands-guix-shell-dry-run
+(define-monad compose-commands-dry-run
   (bind guix-shell-dry-run-bind)
   (return guix-shell-return))
 
-(define-monad compose-commands-guix-shell
+(define-monad compose-commands
   (bind guix-shell-bind)
   (return guix-shell-return))
+
+;; Keep the previous monad names available to older callers.
+(define-syntax compose-commands-guix-shell
+  (lambda (stx)
+    (syntax-case stx ()
+      ((_ method) #'(compose-commands method))
+      (_ #'compose-commands))))
+
+(define-syntax compose-commands-guix-shell-dry-run
+  (lambda (stx)
+    (syntax-case stx ()
+      ((_ method) #'(compose-commands-dry-run method))
+      (_ #'compose-commands-dry-run))))
