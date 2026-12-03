@@ -2,7 +2,7 @@
 ;;; the scm-bin CLI utilities: a plain shell-command monad and a
 ;;; command-sequencing monad with a dry-run variant.
 
-(define-module (bost common monad)
+(define-module (bost common monads)
   #:use-module (bost common core)
   #:use-module ((bost common exec) #:select (wait-status->exit-code))
   #:use-module (bost common plist)

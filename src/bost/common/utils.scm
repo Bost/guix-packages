@@ -24,7 +24,7 @@
   #:use-module (bost common exec)
   #:use-module (bost common file-system)
   #:use-module (bost common prompt)
-  #:use-module (bost common monad)
+  #:use-module (bost common monads)
   #:use-module (bost common pretty-print)
   #:use-module (bost common guix)
   #:use-module (bost common guix-shell)
@@ -254,7 +254,7 @@
    proceed?
    accept-or-exit
 
-   ;; (bost common monad)
+   ;; (bost common monads)
    compose-commands
    compose-commands-dry-run
    compose-shell-commands
