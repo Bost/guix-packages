@@ -6,16 +6,7 @@
   #:use-module (bost common core)
   #:use-module ((bost common exec) #:select (wait-status->exit-code))
   #:use-module (bost common plist)
-  #:use-module (guix monads)       ; bind, return, define-monad
-
-  #:export (
-            compose-commands
-            compose-commands-dry-run
-            compose-shell-commands
-            compose-commands-guix-shell
-            compose-commands-guix-shell-dry-run
-            guix-shell-command-failure
-            ))
+  #:use-module (guix monads))     ; bind, return, define-monad
 
 (define m (module-name-for-logging))
 
@@ -39,6 +30,7 @@
 (define-monad compose-shell-commands
   (bind pipe-bind)
   (return pipe-return))
+(export compose-shell-commands)
 
 (define-inlinable (guix-shell-return lst-params)
   (list
@@ -49,7 +41,7 @@
    ;; String containing the parameters of the next command
    lst-params))
 
-(define (guix-shell-command-failure command status)
+(define-public (guix-shell-command-failure command status)
   "Return a pipeline failure with COMMAND and its exit code, or #f on success.
 STATUS is the wait status returned by system* or close-pipe."
   (let ((code (wait-status->exit-code status)))
@@ -108,6 +100,7 @@ STATUS is the wait status returned by system* or close-pipe."
 (define-monad compose-commands
   (bind guix-shell-bind)
   (return guix-shell-return))
+(export compose-commands compose-commands-dry-run)
 
 ;; Keep the previous monad names available to older callers.
 (define-syntax compose-commands-guix-shell
@@ -121,3 +114,5 @@ STATUS is the wait status returned by system* or close-pipe."
     (syntax-case stx ()
       ((_ method) #'(compose-commands-dry-run method))
       (_ #'compose-commands-dry-run))))
+
+(export compose-commands-guix-shell compose-commands-guix-shell-dry-run)
