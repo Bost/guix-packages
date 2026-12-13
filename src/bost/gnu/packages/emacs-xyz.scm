@@ -270,7 +270,7 @@ environment.")
 ;; guix package: error:   second entry: emacs-evil@1.15.0-0.682e87f /gnu/store/crwy48ysiihs1j2ggm9xh2fw2q5mnjdk-emacs-evil-1.15.0-0.682e87f
 ;; hint: Try upgrading both `emacs-lispyville' and `emacs-evil', or remove one of them from the profile.
 (define-public emacs-lispyville
-  (let ((commit "14ee8711d58b649aeac03581d22b10ab077f06bd")
+  (let ((commit "89316f01822b2135e52ca27fd308d207ef618052")
         (revision "3"))
     (package
       (name "emacs-lispyville")
@@ -282,7 +282,7 @@ environment.")
          (uri (git-reference (url home-page) (commit commit)))
          (sha256
           (base32
-           "1jlxcr9vikczhryw3xslfy6hzs2ikcf9khbwaw53ymwdxrmphcci"))
+           "10k3hxxpx2v2k4dyad7j1bzmr1q7rzvv4y6c67pa9zcqyaw8m91v"))
          (file-name (git-file-name name version))))
       (propagated-inputs
        (list
@@ -3942,7 +3942,7 @@ Emacs tools, facilitating seamless GitHub workflows within the editor.")
                (base32
                 "16j1a2vx9awr5vk1x3i1m526ym6836zxlypx1f50fcwjy0w8q8a3"))))
     (build-system emacs-build-system)
-    (propagated-inputs (list emacs-magit emacs-taxy))
+    (propagated-inputs (list emacs-magit-section emacs-taxy))
     (home-page "https://github.com/alphapapa/taxy.el")
     (synopsis "View Taxy structs in a Magit Section buffer")
     (description
@@ -4107,7 +4107,7 @@ versions of a topic branch.")
         (license license:gpl3+))))
 
 (define-public emacs-magit-gerrit
-  (let ((commit "07307dbdff9ec8042457dbeed21281c336fba104")
+  (let ((commit "a97521574c5b7d4b7ab89e25c358c87fd5b1887f")
         (revision "1"))
     (package
       (name "emacs-magit-gerrit")
@@ -4120,7 +4120,7 @@ versions of a topic branch.")
                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "175vw3khs3bcm4ry98bcpd8dw7n1y8al01z4p5xcrlrzfp21cn0y"))))
+          (base32 "0p6h67x7f6iraw6jqn7dmqy2m2mwwvbwcs61hq8jc602v6hkslqn"))))
       (build-system emacs-build-system)
       (propagated-inputs
        (list emacs-magit))
@@ -4326,8 +4326,9 @@ few (like NOTE).")
        (list
         emacs-company
         emacs-json-mode
-        emacs-magit
+        emacs-magit-section
         emacs-mmm-mode
+        emacs-transient
         ))
       (home-page "https://github.com/NixOS/nix-mode")
       (synopsis "Emacs major mode for editing Nix expressions")
@@ -9967,7 +9968,7 @@ PHP manual.")
       (license license:gpl3+))))
 
 (define-public emacs-helm-org
-  (let ((commit "4744ca7f8b35e17bafce9cb0093deb87a232699d")
+  (let ((commit "8457e1e46227bf87726e05c42cec5a4b51c2ef7b")
         (revision "3"))
     (package
       (name "emacs-helm-org")
@@ -9980,7 +9981,7 @@ PHP manual.")
                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "1vn9jn8pkrcgi9ayzw0w69a69jygfs6cjxcrd8jcykh907bnq9sp"))))
+          (base32 "0kcjhwwi492n9m2w894hvdavfvhj45zygy7bwvx103wvpay5h6h6"))))
       (build-system emacs-build-system)
       (propagated-inputs
        (list emacs-helm))
@@ -10055,7 +10056,8 @@ as well as features for editing search results.")
     (name "emacs-org-category-capture")))
 
 (define-public emacs-helm-comint
-  (let ((commit "5f435ede181818b6f8c58ad7b45f47acd2721daf")
+  ;; There are no releases or tags.
+  (let ((commit "9215b2aa8f42f62cbda66a1503832abb7f491549")
         (revision "0"))
     (package
       (name "emacs-helm-comint")
@@ -10063,23 +10065,23 @@ as well as features for editing search results.")
       (source
        (origin
          (method git-fetch)
-         (uri (git-reference
-               (url "https://github.com/benedicthw/helm-comint.git")
-               (commit commit)))
+         (uri
+          (git-reference
+            (url "https://github.com/emacs-helm/helm-comint")
+            (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "0k95q7hdy7sp3l8yifjnc6f7xfplnqy8qff806yfgqiyy7gpx72p"))))
+          (base32
+           "029dhxy73lhpbpsw7n3sj8z18c2syy59551pfd31k8kas98ck52j"))))
       (build-system emacs-build-system)
+      (arguments (list #:tests? #f))    ;no tests
       (propagated-inputs
-       (list
-        emacs-helm))
-      (home-page "https://github.com/benedicthw/helm-comint.git")
-      (synopsis "Helm interface for navigating Comint prompts in Emacs")
+       (list emacs-helm))
+      (home-page "https://github.com/emacs-helm/helm-comint")
+      (synopsis "Comint prompt navigation for Helm")
       (description
-       "Helm interface for accessing prompts in Emacs' Comint buffers, such as
- shell or REPL sessions.  It allows users to quickly navigate to previous
-prompts using Helm's incremental search capabilities.  Originally part of Helm
-core, it now exists as a standalone user-contributed package.")
+       "@code{Helm-comint} provides access to Emacs command interpreter
+prompts through Helm.")
       (license license:gpl3+))))
 
 (define-public emacs-helm-purpose
@@ -10522,27 +10524,32 @@ target will call @code{compile} on it.")
       (license license:gpl3+))))
 
 (define-public emacs-helm-c-yasnippet
-  (let ((commit "65ca732b510bfc31636708aebcfe4d2d845b59b0")
-        (revision "1"))
+  (let ((commit "c5880e740da101fde7a995e94a7b16c330e57583")
+        (revision "2"))
     (package
       (name "emacs-helm-c-yasnippet")
       (version (git-version "0.6.7" revision commit))
-      (source
-       (origin
-         (method git-fetch)
-         (uri (git-reference
-               (url "https://github.com/emacs-jp/helm-c-yasnippet.git")
-               (commit commit)))
-         (file-name (git-file-name name version))
-         (sha256
-          (base32 "1cbafjqlzxbg19xfdqsinsh7afq58gkf44rsg1qxfgm8g6zhr7f8"))))
+      (source (origin
+                (method git-fetch)
+                (uri (git-reference
+                      (url "https://github.com/emacs-jp/helm-c-yasnippet")
+                      (commit commit)))
+                (file-name (git-file-name name version))
+                (sha256
+                 (base32
+                  "026i2cywf3gvhbvnc996i76vv1pqzi21j6v8zwm198dj1f1wg4kw"))))
       (build-system emacs-build-system)
+      (arguments
+       (list
+        #:test-command #~(list "emacs" "--batch"
+                               "-l" "test/helm-yasnippet-test.el"
+                               "-f" "ert-run-tests-batch-and-exit")))
       (propagated-inputs
        (list emacs-helm emacs-yasnippet))
       (home-page "https://github.com/emacs-jp/helm-c-yasnippet")
       (synopsis "Helm integration for Yasnippet")
-      (description "This Emacs library provides Helm interface for
-Yasnippet.")
+      (description
+       "This Emacs library provides Helm interface for Yasnippet.")
       (license license:gpl2+))))
 
 (define-public emacs-avy-jump-helm-line
@@ -10895,7 +10902,7 @@ and doesn't require memorisation of commands.
       (license license:gpl3+))))
 
 (define-public emacs-mu4e-alert
-  (let ((commit "9f20f30b15a5f5cc43fe448684fe1d4b981639aa")
+  (let ((commit "d36eb0c1842dea51ee0465bb3751948c8886617c")
         (revision "1"))
     (package
       (name "emacs-mu4e-alert")
@@ -10908,7 +10915,7 @@ and doesn't require memorisation of commands.
                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "0qqky31590qdkg4743hrjsh768aw08n3d2x5xpdcfmlpzpjsdgfd"))))
+          (base32 "039kfpwgw0vi6fv2p4ixdh9qx9hdsahl48yl1niq00zmsp7rgg07"))))
       (build-system emacs-build-system)
       (arguments (list #:tests? #f))    ;no tests
       (propagated-inputs
@@ -12080,8 +12087,8 @@ the current Cargo project.")
       (license license:gpl3+))))
 
 (define-public emacs-elastic-modes
-  (let ((commit "c577e8921a4d9bd77742729707152bc557fae3e2")
-        (revision "0"))
+  (let ((commit "13c2b94a994717bb1517af0c19b10de33b29a94b")
+        (revision "3"))
     (package
       (name "emacs-elastic-modes")
       (version (git-version "1.0.0" revision commit))
@@ -12094,7 +12101,7 @@ the current Cargo project.")
          (file-name (git-file-name name version))
          (sha256
           (base32
-           "0r40g7zgz9072x74qbnv8lmql0gajsz2p8b8jckmgyniakmln69v"
+           "1fb7hy65ax288zqc2y1qjmkja1ksdslvsjbz3jzw7cjcb4yvfkpc"
            ))))
       (build-system emacs-build-system)
       (arguments (list #:tests? #false)) ;no tests
@@ -13801,8 +13808,8 @@ using package inferred style.")
       (license license:gpl3+))))
 
 (define-public emacs-lua-mode
-  (let ((commit "d074e4134b1beae9ed4c9b512af741ca0d852ba3")
-        (revision "1"))
+  (let ((commit "2f6b8d7a6317e42c953c5119b0119ddb337e0a5f")
+        (revision "2"))
     (package
       (name "emacs-lua-mode")
       (version (git-version "20221027" revision commit))
@@ -13814,7 +13821,7 @@ using package inferred style.")
                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "00gvrmw8pll0cl7srygh2kmbf0g44sk9asj5sm77qvhr8jz4xkkq"))))
+          (base32 "0sy33yx2a1kclg6w9j2h259j11kyz3ar2z8bp6d9ipsrn32yn0y0"))))
       (build-system emacs-build-system)
       (arguments
        (list
@@ -14693,7 +14700,7 @@ It supports dired buffers and opens them in tree mode at destination.")
     (license license:gpl3+)))
 
 (define-public emacs-frog-jump-buffer
-  (let ((commit "ab830cb7a5af9429866ba88fb37589a0366d8bf2")
+  (let ((commit "2d7b342785ae27d45f5d252272df6eb773c78e20")
         (revision "1"))
     (package
       (name "emacs-frog-jump-buffer")
@@ -14707,7 +14714,7 @@ It supports dired buffers and opens them in tree mode at destination.")
          (file-name (git-file-name name version))
          (sha256
           (base32
-           "0996896n7135xzxxhh50phhb1y06rcycj2gxx7p26p7aa72ambc3"))))
+           "1z00by8hiss1r2lwmzrl8pnz6jykia2849dqqm4l3z5rf6lwvc0f"))))
       (build-system emacs-build-system)
       (propagated-inputs
        (list
@@ -18449,7 +18456,7 @@ addition of surrounding pairs, such as parentheses and quotes, in evil mode.")
 
 (define-public emacs-evil-anzu
   ;; No release since January 2015
-  (let ((commit "7309650425797420944075c9c1556c7c1ff960b3")
+  (let ((commit "d1e98ee6976437164627542909a25c6946497899")
         (revision "0"))
     (package
       (name "emacs-evil-anzu")
@@ -18462,7 +18469,7 @@ addition of surrounding pairs, such as parentheses and quotes, in evil mode.")
                 (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "1hxxy34ax95xi88gqaj04k2hjph30x0c9dkk2gaw3708zidxykmc"))))
+          (base32 "1i8f360lq5a32knkzbwdw10ql9cxsmgfd4iiwnr7vcwacm34zq88"))))
       (build-system emacs-build-system)
       (propagated-inputs
        (list
@@ -18514,8 +18521,8 @@ provide an incremental search that moves all fake cursors in sync.")
       (license license:expat))))
 
 (define-public emacs-evil-org
-  (let ((commit "b1f309726b1326e1a103742524ec331789f2bf94")
-        (revision "0"))
+  (let ((commit "0d10ff7bb9a3a93d25cd91018b17f0a052b335f3")
+        (revision "2"))
     (package
       (name "emacs-evil-org")
       (version (git-version "1.0.3" revision commit))
@@ -18528,7 +18535,7 @@ provide an incremental search that moves all fake cursors in sync.")
          (file-name (git-file-name name version))
          (sha256
           (base32
-           "1xjmar7zny1g62881ym2dpp3f0cmwh8y8d14phja8y4w6nhiz3s4"))))
+           "15g47xgpswzc8lz7qdbbzfcq1n9m4474qa2jkg43l8d5ali8qa7z"))))
       (build-system emacs-build-system)
       (propagated-inputs (list emacs-evil))
       (home-page
@@ -18909,7 +18916,7 @@ windows.")
 
 (define-public emacs-link-hint
   ;; Last release was in 2015.
-  (let ((commit "826993a0ab736ab09f53a0623fb44edf2182b07c")
+  (let ((commit "83cd0489b16f013647d0507ef20905a0a91db433")
         (revision "4"))
     (package
       (name "emacs-link-hint")
@@ -18923,7 +18930,7 @@ windows.")
          (file-name (git-file-name name version))
          (sha256
           (base32
-           "00grv36l98fzz0iabc2li19k9wf9k9dmsg0lq5p7qnjfizshyzrp"))))
+           "0kwaia6i0asr7yqcw1anzq6lf93357cc1fphkvp0llbmxizmkzb3"))))
       (build-system emacs-build-system)
       (propagated-inputs
        (list
@@ -19877,7 +19884,7 @@ Alternatively the menu can be bound globally, for example:
       #:test-command #~(list "makem.sh" "-vv" "test")))
     (propagated-inputs
      (list emacs-llama
-           emacs-magit
+           emacs-magit-section
            emacs-org-mem))
     ;; tests
     (native-inputs
@@ -19943,7 +19950,7 @@ it up again.")
     (propagated-inputs
      (list bst:emacs-dash
            emacs-emacsql
-           emacs-magit))
+           emacs-magit-section))
     (home-page "https://github.com/org-roam/org-roam/")
     (synopsis "Non-hierarchical note-taking with Org mode")
     (description "Emacs Org Roam is a solution for taking non-hierarchical
