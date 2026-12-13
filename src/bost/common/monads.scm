@@ -50,19 +50,34 @@ STATUS is the wait status returned by system* or close-pipe."
 (define (guix-shell-command-failure? value)
   (and (pair? value) (eq? (car value) 'command-failed)))
 
+(define (step-label mf params)
+  "The progress label of the step MF with its PARAMS, or #f when MF is an
+anonymous procedure. Such a step reports itself, if at all, e.g. by printing
+the command it runs.
+(step-label (lambda (_) #t) '())       ;=> #f
+(define (mdelete-file lst) lst)
+(step-label mdelete-file '())          ;=> \"mdelete-file\"
+(step-label mdelete-file (list \"a\"))   ;=> \"mdelete-file (\\\"a\\\")\""
+  (let ((name (procedure-name mf)))
+    (and name
+         (if (null? params)
+             (format #f "~a" name)
+             (format #f "~a ~s" name params)))))
+
 (define-inlinable (guix-shell-bind mv mf)
   (cond
    ((guix-shell-command-failure? mv) mv)
    ((and (list? mf) (equal? (car mf) 'override-mv))
     (guix-shell-return (cdr mf)))
    ((equal? (car mv) (cadr mv))
-    (let ((params (cadr mv)))
-      (format #t "~s… " `(,mf ,params))
+    (let* ((params (cadr mv))
+           (label (step-label mf params)))
+      (when label (format #t "~a… " label))
       (let ((result (mf params)))
         (if (guix-shell-command-failure? result)
             result
             (begin
-              (format #t "done\n")
+              (when label (format #t "done\n"))
               (guix-shell-return '()))))))
    (else
     (error-command-failed m)
@@ -81,7 +96,7 @@ STATUS is the wait status returned by system* or close-pipe."
              (lst-params (cadr mv))]
         (if (equal? lst-output-of-previous-cmd lst-params)
             (begin
-              (format #t "~s… " `(,mf ,lst-params))
+              (format #t "~a… " (or (step-label mf lst-params) "(anonymous step)"))
               ;; (format #t "~s…\n" `(,mf ,lst-params))
               ;; (mf lst-params)
               ;; (format #t "~s… done\n" `(,mf ,lst-params))
