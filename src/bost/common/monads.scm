@@ -8,6 +8,70 @@
   #:use-module (bost common plist)
   #:use-module (guix monads))     ; bind, return, define-monad
 
+#|
+
+`compose-commands' runs the steps of `>>=' in order. A step is a procedure of
+one argument, the parameters given by `return' or by the `override-mv' before
+it, else '(). It fails by returning `(command-failed COMMAND CODE)', see
+`guix-shell-command-failure'; the remaining steps are then skipped and the
+failure is the result. Any other return value means success.
+
+In the REPL, e.g. `guix repl -L src' or `guile -L src -L <guix checkout>':
+
+(use-modules (guix monads) (bost common monads))
+(define (step-a params) (format #t "[a got ~s]" params) #t)
+(define (step-b params) (format #t "[b got ~s]" params) #t)
+
+;; Parameters from `return' go to the first step, then '():
+(with-monad compose-commands
+  (>>= (return (list "x"))
+       step-a
+       step-b))
+;; step-a ("x")… [a got ("x")]done
+;; step-b… [b got ()]done
+;; => (() ())
+
+;; `override-mv' sets the parameters of the next step:
+(with-monad compose-commands
+  (>>= (return '())
+       step-a
+       `(override-mv "y")
+       step-b))
+;; step-a… [a got ()]done
+;; step-b ("y")… [b got ("y")]done
+;; => (() ())
+
+;; A failure skips the rest. An anonymous step gets no progress line, see
+;; `step-label':
+(with-monad compose-commands
+  (>>= (return '())
+       step-a
+       (lambda (_) (list 'command-failed "false" 1))
+       step-b))
+;; step-a… [a got ()]done
+;; => (command-failed "false" 1)
+
+;; Shell commands, with the failure from their exit code:
+(with-monad compose-commands
+  (>>= (return '())
+       (lambda (_) (guix-shell-command-failure "true" (system* "true")))
+       (lambda (_) (guix-shell-command-failure "false" (system* "false")))
+       step-b))
+;; => (command-failed "false" 1)
+
+;; The dry run lists the steps without calling them:
+(with-monad compose-commands-dry-run
+  (>>= (return (list "x"))
+       step-a
+       (lambda (_) (error "never called"))
+       step-b))
+;; step-a ("x")… done
+;; (anonymous step)… done
+;; step-b… done
+;; => (() ())
+
+|#
+
 (define m (module-name-for-logging))
 
 (define-inlinable (pipe-return params)
