@@ -565,6 +565,22 @@ S is a format string accepting F, the representation, and the types."
 ;; TODO implement pretty-print for bash commands
 (define-public dbg peek)
 
+(define-public (shell-quote s)
+  "Return the string S quoted for a POSIX shell: unchanged when it contains only
+characters no shell treats specially, otherwise in single quotes. In fish the
+result means the same unless S contains a backslash.
+(shell-quote \"--minconf=6\")  ;=> \"--minconf=6\"
+(shell-quote \"a=[\\\"b c\\\"]\") ;=> \"'a=[\\\"b c\\\"]'\"
+(shell-quote \"it's\")        ;=> \"'it'\\\\''s'\""
+  (if (and (not (string-null? s))
+           (string-every (char-set-union
+                          (char-set-intersection char-set:letter+digit
+                                                 char-set:ascii)
+                          (string->char-set "_@+=:,./-"))
+                         s))
+      s
+      (string-append "'" (string-join (string-split s #\') "'\\''") "'")))
+
 (define*-public (dbg-exec prm #:key (verbose #t))
   "`pk', i.e. `peek' can be used instead of this procedure.
 See also (getenv \"STARSHIP_PROMPT_SYMBOL\")
@@ -573,7 +589,9 @@ See also (getenv \"STARSHIP_PROMPT_SYMBOL\")
 🐟🐳🐠🎣🦑👽🛸🚀🧙🦊🐍💡🧠🤓👾🤖🦾🐌🐚
 "
   (when verbose
-    (format #t "+🤓 ~a\n" (if (list? prm) (string-join prm) prm)))
+    (format #t "+🤓 ~a\n"
+            ;; An argv list is shell-quoted, so that the line can be pasted
+            (if (list? prm) (string-join (map shell-quote prm)) prm)))
   prm)
 
 (def*-public (error-command-failed #:rest args)
