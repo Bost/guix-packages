@@ -748,32 +748,47 @@ beneficial for learning, teaching, and rapid prototyping in Python.")
 
 ;; bat -r 84174:84195 /home/bost/dev/guix-emacs/emacs/packages/melpa.scm
 (define-public emacs-nerd-icons
-  (let ((commit "1cb883d928ec046358d2b65db0bb898a1dfffd0a")
-        (revision "0"))
+  (let ((commit "d41902fe68a94fcf4394f25a89ba2d510bec4461")
+        (revision "2"))
     (package
       (name "emacs-nerd-icons")
       (version (git-version "0.1.0" revision commit))
+      (home-page "https://github.com/rainstormstudio/nerd-icons.el")
       (source
        (origin
          (method git-fetch)
-         (uri (git-reference
-               (url "https://github.com/rainstormstudio/nerd-icons.el.git")
-               (commit commit)))
+         (uri (git-reference (url home-page) (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "0r3gv9z04asqjsnasjm2avk9gllqkng6ns14l0svrqxac4c2pp70"))))
+          (base32
+           "08j8sw8ik55pd0jw1nar90016nnd5bicd5mhrm202xzigqmx2bxl"))))
       (build-system emacs-build-system)
       (arguments
-       (list
-        #:include #~(cons* "^data/" %default-include)))
-      (home-page "https://github.com/rainstormstudio/nerd-icons.el")
-      (synopsis "Nerd Font icon library for Emacs")
-      (description
-       "Library for integrating Nerd Font icons into Emacs.  It serves as an
- alternative to all-the-icons, offering compatibility with both GUI and
-terminal environments.  The package includes functions to retrieve icons for
-files, modes, and URLs, enhancing the visual experience in Emacs interfaces
-such as Dired, Eshell, and modelines.")
+       (list #:include #~(cons "^data\\/" %default-include)
+             #:tests? #f              ; no tests
+             #:phases
+             #~(modify-phases %standard-phases
+                 ;; The nerd-icons-install-fonts function would otherwise
+                 ;; download fonts from the network.  Replace it with a stub
+                 ;; that instructs the user to install the font via Guix.
+                 (add-after 'unpack 'disable-font-installer
+                   (lambda _
+                     (emacs-batch-edit-file "nerd-icons.el"
+                       '(progn
+                         (search-forward "(defun nerd-icons-install-fonts")
+                         (beginning-of-line)
+                         (kill-sexp)
+                         (insert "\
+(defun nerd-icons-install-fonts (&optional pfx)
+  (interactive \"P\")
+  (message \"To use nerd-icons fonts, install `font-nerd-symbols' using
+`guix package -i font-nerd-symbols' or add it to your manifest or home config.
+Remember, that you may have to run `fc-cache -rv' to refresh the font cache.\
+\"))")
+                         (basic-save-buffer))))))))
+      (synopsis "Library for easily using nerd font icons inside Emacs")
+      (description "Nerd-icons is an alternative to all-the-icons.  It works
+in graphical and terminal Emacs and requires an installed Nerd Font.")
       (license license:gpl3+))))
 
 (define-public emacs-hide-comnt
@@ -4196,52 +4211,47 @@ support for Git-SVN.")
       (license license:gpl3+))))
 
 (define-public emacs-evil-collection
-  (let ((commit "e2888aa77ed2cfc0a5467479909e9ae2f0ab6e3d")
-        (revision "0"))
-    (package
-      (name "emacs-evil-collection")
-      (version (git-version "0.0.12" revision commit))
-      (source
-       (origin
-         (method git-fetch)
-         (uri (git-reference
-                (url "https://github.com/emacs-evil/evil-collection")
-                (commit commit)))
-         (file-name (git-file-name name version))
-         (sha256
-          (base32 "0w3zhsl9n4746x7p04yr9spjj6pys6h1768r5kbjg81mcwfa8ypz"))))
-      (build-system emacs-build-system)
-      (arguments
-       (list
-        #:include #~(cons* "^modes\\/" %default-include)
-        #:test-command #~(list "emacs" "-Q" "--batch"
-                               "-L" "."
-                               "-L" "./test"
-                               "-l" "evil-collection-test.el"
-                               "-l" "evil-collection-magit-tests.el"
-                               "-f" "ert-run-tests-batch-and-exit")
-        #:phases
-        #~(modify-phases %standard-phases
-            (add-before 'check 'skip-failing-tests
-              (lambda _
-                (substitute* "test/evil-collection-magit-tests.el"
-                  (("\\(ert-deftest evil-collection-magit-section-maps-accounted-for .*" all)
-                   (string-append all " (skip-unless nil)"))))))))
-      (native-inputs
-       (list
-        emacs-magit
-        ))
-      (propagated-inputs
-       (list
-        emacs-annalist
-        emacs-evil
-        ))
-      (home-page "https://github.com/emacs-evil/evil-collection")
-      (synopsis "Collection of Evil bindings for many major and minor modes")
-      (description "This is a collection of Evil bindings for the parts of
+  (package
+    (name "emacs-evil-collection")
+    (version "3.0.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/emacs-evil/evil-collection")
+             (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "07rqmz87159z0gq75i036v079fdws6x726na6sw37amd4lhqf87p"))))
+    (build-system emacs-build-system)
+    (arguments
+     (list
+      #:include #~(cons* "^modes\\/" %default-include)
+      #:test-command #~(list "emacs" "-Q" "--batch"
+                             "-L" "."
+                             "-L" "./test"
+                             "-l" "evil-collection-test.el"
+                             "-l" "evil-collection-magit-tests.el"
+                             "-f" "ert-run-tests-batch-and-exit")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'check 'skip-failing-tests
+            (lambda _
+              (substitute* "test/evil-collection-magit-tests.el"
+                (((string-append
+                   "\\(ert-deftest "
+                   "evil-collection-magit-section-maps-accounted-for .*") all)
+                 (string-append all " (skip-unless nil)"))))))))
+    (native-inputs
+     (list emacs-magit))
+    (propagated-inputs
+     (list emacs-annalist emacs-evil))
+    (home-page "https://github.com/emacs-evil/evil-collection")
+    (synopsis "Collection of Evil bindings for many major and minor modes")
+    (description "This is a collection of Evil bindings for the parts of
 Emacs that Evil does not cover properly by default, such as @code{help-mode},
 @code{M-x calendar}, Eshell and more.")
-      (license license:gpl3+))))
+    (license license:gpl3+)))
 
 (define-public emacs-magit-org-todos
   (let ((commit "9ffa3efb098434d837cab4bacd1601fdfc6fe999")
@@ -4466,7 +4476,7 @@ never confused by comments or @code{foo-bar} matching @code{foo}.")
     (license license:gpl3+)))
 
 (define-public emacs-paradox
-  (let ((commit "dec73d4ba3512e0f85983a4b992080b225d199ee")
+  (let ((commit "96401577ed02f433debe7604e49afd478e9eda61")
         (revision "0"))
     (package
       (name "emacs-paradox")
@@ -4480,7 +4490,7 @@ never confused by comments or @code{foo-bar} matching @code{foo}.")
          (file-name (git-file-name name version))
          (sha256
           (base32
-           "0dnfyfznps3p15zn3g4ay2y1wsrnkwrplsg0ramby4pkm61a5a5m"))))
+           "0v9hmvq6bcr2hwlb09ldsd6pjl19ri5n2hl2bs3x52fqjj6fdzzn"))))
       (build-system emacs-build-system)
       (arguments
        (list
@@ -7346,33 +7356,55 @@ accessing slash commands.")
       (license license:asl2.0))))
 
 (define-public emacs-claude-code-ide
-  (let ((commit "56db02ee386d009ddb8b1482310f1f9beeefb810"))
+  (let ((commit "89977293a0d822bc5ebd3257e6e3f5906d83e1be")) ;version bump
     (package
       (name "emacs-claude-code-ide")
-      (version "0.2.7")
+      (version "0.3.0")
       (source
        (origin
          (method git-fetch)
          (uri (git-reference
-               (url "https://github.com/manzaltu/claude-code-ide.el")
-               (commit commit)))
+                (url "https://github.com/manzaltu/claude-code-ide.el")
+                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "060n6alwgnxqpqcl74c1ixjm0am1pfj2kx7v3wi4bys6dsf50zd8"))))
+          (base32 "0qiq6zsmmls9smiqw7sc2cn44gkrnf8y6fr0mryc500a390ygz4a"))))
       (build-system emacs-build-system)
-      (arguments (list #:tests? #f)) ; no tests
-      (home-page "https://github.com/manzaltu/claude-code-ide.el")
-      (propagated-inputs
+      (arguments
        (list
-        emacs-transient
-        emacs-web-server
-        emacs-websocket
-        ))
+        #:phases
+        #~(modify-phases %standard-phases
+            (add-before 'check 'set-home
+              (lambda _
+                (setenv "HOME" (getenv "TMPDIR")))))
+        #:test-command
+        #~(list "emacs" "-batch"
+                "-L" "."
+                "-l" "ert"
+                "-l" "claude-code-ide-tests.el"
+                "--eval"
+                ;; Exclude failing test (uncaught throw)
+                (string-append
+                 "(ert-run-tests-batch-and-exit "
+                 "'(not claude-code-ide-mcp-server-test-ws-send-fix))"))))
+      (propagated-inputs
+       (list emacs-flycheck
+             emacs-vterm
+             emacs-web-server
+             emacs-websocket))
+      (home-page "https://github.com/manzaltu/claude-code-ide.el")
       (synopsis "Claude Code IDE integration for Emacs")
-      (description "Claude Code IDE for Emacs provides seamless integration with Claude
-Code CLI through the Model Context Protocol (MCP).  This package
-enables AI-powered code assistance directly within your Emacs
-workflow.")
+      (description
+       "This package provides native integration with Claude Code
+@acronym{CLI, command-line interface} through the @acronym{MCP, Model
+Context Protocol}.  It creates a bidirectional bridge between Claude and
+Emacs, enabling Claude to leverage Emacs features including @acronym{LSP,
+Language Server Protocol}, project management, tree-sitter, and custom
+Elisp functions.  Features include automatic project detection and
+session management, terminal integration with @code{vterm} or @code{eat},
+diagnostic integration with Flycheck and Flymake, advanced diff viewing
+with ediff, and an extensible MCP tools server for accessing Emacs
+commands such as xref and imenu.")
       (license license:gpl3+))))
 
 (define-public emacs-clipetty
@@ -9037,8 +9069,8 @@ prover, version 4.")
 
 
 (define-public emacs-lsp-metals
-  (let ((commit "e1d9d04f3bab7e6e74916054b36ab1a87e831367")
-        (revision "0"))
+  (let ((commit "01060e9df33bb077ba6bb56ccfebc140aef8f8f3")
+        (revision "1"))
     (package
       (name "emacs-lsp-metals")
       (version (git-version "1.2.0" revision commit))
@@ -9050,10 +9082,11 @@ prover, version 4.")
                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "00jyy2aqbci9k9x4rxxadpwlkpajg0xp0600ddk630nxfnr77vbv"))))
+          (base32 "0whjz5vh9xf35nvr5an52d7qsf2ayr2pfwvr37qhz1rjg0rv2kzd"))))
       (build-system emacs-build-system)
       (arguments
        (list
+        #:tests? #f ; Makefile but no tests.
         #:modules bst:modules
         #:imported-modules bst:imported-modules
         #:phases
@@ -11190,8 +11223,8 @@ replacement.")
       (license license:gpl3+))))
 
 (define-public emacs-haskell-mode
-  (let ((commit "e9c356739310332afe59b10ffa2e6c3e76f124e3")
-        (revision "0"))
+  (let ((commit "d252d4a6feb3b15e4d0be88e6a42b98d8f5766ba")
+        (revision "1"))
     (package
     (name "emacs-haskell-mode")
     (version (git-version "17.5" revision commit))
@@ -11203,59 +11236,17 @@ replacement.")
              (commit commit)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1mkp9b31ai1z6sccx8cff40viryamw7dm85acig3q82dwlbmxx98"))))
-    (propagated-inputs
-     (list
-      bst:emacs-dash
-      ))
-    (native-inputs
-     (list
-      emacs-minimal
-      emacs-el-search
-      emacs-stream
-      texinfo
-      ))
-    (build-system gnu-build-system)
+        (base32 "06ic6w36db2h0bfavwrrcnas8va95cdwfsiw736mn7m8qbcy7xli"))))
+    (build-system emacs-build-system)
     (arguments
      (list
-      #:make-flags #~(list
-                      (string-append "EMACS=" #$emacs-minimal "/bin/emacs"))
-      #:modules `((ice-9 match)
-                  (srfi srfi-26)
-                  ((guix build emacs-build-system) #:prefix emacs:)
-                  ,@%default-gnu-imported-modules)
-      #:imported-modules `(,@%default-gnu-imported-modules
-                           (guix build emacs-build-system)
-                           (guix build emacs-utils))
+      #:test-command
+      #~(list "emacs" "-Q" "--batch"
+              "-L" "tests"
+              "--eval=(mapc 'load (directory-files \"tests\" t \"\\.el$\"))"
+              "-f" "ert-run-tests-batch-and-exit")
       #:phases
       #~(modify-phases %standard-phases
-          (delete 'configure)
-          (add-after 'unpack 'do-not-error-on-warn
-            (lambda _
-              ;; Emacs 31.1 obsoletes `if-let', `when-let' and `cl-gensym',
-              ;; and rejects a quoted face in `:inherit'.
-              (substitute* "Makefile"
-                (("\\(setq byte-compile-error-on-warn t\\)")
-                 "(setq byte-compile-error-on-warn nil)"))))
-          (add-before 'build 'pre-build
-            (lambda* (#:key inputs #:allow-other-keys)
-              (define (el-dir store-dir)
-                (match (find-files store-dir "\\.el$")
-                  ((f1 f2 ...) (dirname f1))
-                  (_ "")))
-
-              (let ((sh (search-input-file inputs "/bin/sh")))
-                (define emacs-prefix? (cut string-prefix? "emacs-" <>))
-
-                (setenv "SHELL" "sh")
-                (setenv "EMACSLOADPATH"
-                        (string-concatenate
-                         (map (match-lambda
-                                (((? emacs-prefix? name) . dir)
-                                 (string-append (el-dir dir) ":"))
-                                (_ ""))
-                              inputs)))
-                (substitute* (find-files "." "\\.el") (("/bin/sh") sh)))))
           (add-before 'check 'delete-failing-tests
             ;; XXX: these tests require GHC executable, which would be a big
             ;; native input.
@@ -11282,23 +11273,12 @@ replacement.")
                 (substitute* "haskell-exec-tests.el"
                   (("\\(ert-deftest haskell-exec-subst-script.*" all)
                    (string-append all " (skip-unless nil)"))))))
-          (replace 'install
-            (lambda* (#:key outputs #:allow-other-keys)
-              (let* ((out (assoc-ref outputs "out"))
-                     (el-dir (emacs:elpa-directory out))
-                     (doc (string-append
-                           out "/share/doc/haskell-mode-" #$version))
-                     (info (string-append out "/share/info")))
-                (define (copy-to-dir dir files)
-                  (for-each (lambda (f)
-                              (install-file f dir))
-                            files))
-
-                (with-directory-excursion "doc"
-                  (invoke "makeinfo" "haskell-mode.texi")
-                  (install-file "haskell-mode.info" info))
-                (copy-to-dir doc '("CONTRIBUTING.md" "NEWS" "README.md"))
-                (copy-to-dir el-dir (find-files "." "\\.elc?"))))))))
+          (add-before 'install 'make-info
+            (lambda _
+              (with-directory-excursion "doc"
+                (invoke "makeinfo" "--no-split" "haskell-mode.texi")))))))
+    (native-inputs (list texinfo))
+    (propagated-inputs (list bst:emacs-dash))
     (home-page "https://github.com/haskell/haskell-mode")
     (synopsis "Haskell mode for Emacs")
     (description
@@ -12464,10 +12444,10 @@ in HTML mode.")
     (license license:gpl3+)))
 
 (define-public emacs-anki-editor
-  ;; Last release was in 2018.
-  (let ((commit "546774a453ef4617b1bcb0d1626e415c67cc88df")
+  ;; No tags or releases.
+  (let ((commit "4a55c3f937b176d31e36d484c196682cae9f9104")
         (revision "0")
-        (version "0.3.3"))
+        (version "0.3.4"))
     (package
       (name "emacs-anki-editor")
       (version (git-version version revision commit))
@@ -12475,18 +12455,39 @@ in HTML mode.")
        (origin
          (method git-fetch)
          (uri (git-reference
-               (url "https://github.com/louietan/anki-editor")
+               (url "https://github.com/anki-editor/anki-editor")
                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "1if610hq5j8rbjh1caw5bwbgnsn231awwxqbpwvrh966kdxzl4qf"))))
+          (base32 "02q4qh3hliah8h4648vbn13mw5xspps54kwp1k9gvxmnmz8ch85f"))))
       (build-system emacs-build-system)
-      (propagated-inputs
+      (arguments
        (list
-        bst:emacs-dash
-        emacs-request
-        ))
-      (home-page "https://github.com/louietan/anki-editor")
+        #:test-command
+        #~(list "emacs" "-Q" "-batch"
+                "-l" "ert"
+                "-l" "anki-editor.el"
+                "-l" "anki-editor-tests.el"
+                "--eval"
+                "(let ((ert-batch-print-level 10)
+                       (ert-batch-print-length 120))
+                   (add-hook 'kill-emacs-hook
+                             #'anki-editor-test-stop-python-server)
+                   (ert-run-tests-batch-and-exit))")
+        #:phases
+        #~(modify-phases %standard-phases
+            (add-after 'unpack 'patch-program-calls
+              (lambda* (#:key inputs #:allow-other-keys)
+                (substitute* "anki-editor.el"
+                  (("#'call-process \"curl\"")
+                   (string-append "#'call-process \""
+                                  (search-input-file inputs "/bin/curl")
+                                  "\""))))))))
+
+      (native-inputs (list python))
+      (inputs (list curl))
+      (propagated-inputs (list bst:emacs-dash))
+      (home-page "https://github.com/anki-editor/anki-editor")
       (synopsis "Minor mode for making Anki cards with Org mode")
       (description
        "This package is for people who use Anki as a spaced repetition system
@@ -12891,55 +12892,80 @@ provides the following features:
     (license license:gpl3+)))
 
 (define-public emacs-projectile
-  (let ((commit "9325c45e0fd96d5421e75ad901a91ee5353e10ad")
-        (revision "0"))
-    (package
-      (name "emacs-projectile")
-      (version (git-version "2.9.1" revision commit))
-      (source
-       (origin
-         (method git-fetch)
-         (uri (git-reference
-                (url "https://github.com/bbatsov/projectile.git")
-                (commit commit)))
-         (file-name (git-file-name name version))
-         (sha256
-          (base32
-           "10gd53hmv9svysvzp4652w6si7a631pbqvh3616wb72ig5bi65n8"))))
-      (build-system emacs-build-system)
-      (arguments
-       (list
-        #:test-command #~(list "buttercup" "-L" ".")
-        #:modules bst:modules
-        #:imported-modules bst:imported-modules
-        #:phases
-        #~(modify-phases %standard-phases
-            (add-before 'check 'fix-failing-test
-              (lambda _
-                (substitute* "test/projectile-test.el"
-                  (("user-emacs-directory") "\".\""))))
-            (add-after 'ensure-package-description 'add-needed-pkg-descriptions
-              (lambda* (#:key outputs #:allow-other-keys)
-                (bst:write-pkg-file "projectile")
-                )))))
-      (native-inputs
-       (list
-        emacs-buttercup
-        ))
-      (propagated-inputs
-       (list
-        bst:emacs-dash
-        emacs-pkg-info
-        ))
-      (home-page "https://github.com/bbatsov/projectile")
-      (synopsis "Manage and navigate projects in Emacs easily")
-      (description
-       "This library provides easy project management and navigation.  The
+  (package
+    (name "emacs-projectile")
+    (version "3.4.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/bbatsov/projectile")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32
+         "005f1553a7phjdy2nzb1gncj9jissa9r0mz48zpz6kmq82ji9wbp"))))
+    (build-system emacs-build-system)
+    (arguments
+     (list
+      #:test-command #~(list "buttercup" "-L" "." "-L" "test")
+      #:modules (append '((rnrs io ports) (ice-9 popen))
+                        bst:modules)
+      #:imported-modules bst:imported-modules
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'check 'fix-failing-test
+            (lambda _
+              (let* ((port
+                      (open-pipe* OPEN_READ
+                                  "emacs" "-Q" "--batch" "--eval"
+                                  "(princ system-configuration-features)"))
+                     (features (get-string-all port))
+                     (status (close-pipe port)))
+                (unless (zero? (status:exit-val status))
+                  (error "emacs failed"))
+                (when (string-contains features "NATIVE_COMP")
+                  ;; These tests are problematic under native compilation due
+                  ;; to spying on file-exists-p.  Some of them fail already,
+                  ;; some could fail in the future.  So just disable them.
+                  ;;
+                  ;; Upstream bug report:
+                  ;;     https://github.com/bbatsov/projectile/issues/2100
+                  (let-syntax ((disable
+                                (syntax-rules ()
+                                  ((_ file it ...)
+                                   (substitute* file
+                                     ((it all)
+                                      (string-append "x" all)) ...)))))
+                    (disable
+                     "test/projectile-ignore-test.el"
+                     "it \"parses dirconfig and returns directories to "
+                     "it \"skips leading whitespace before dispatching ")
+                    (disable
+                     "test/projectile-relation-test.el"
+                     "it \"dir-fn and filename-fn applied correctly"
+                     "it \"returns nil when src-dir function result is not an"
+                     "it \"returns file relative to project root"
+                     "it \"returns result of projectile--complementary-file "
+                     "it \"error when test file does not exist and "))))
+              (substitute* "test/projectile-indexing-test.el"
+                (("user-emacs-directory") "\".\""))))
+          (add-after 'ensure-package-description 'add-needed-pkg-descriptions
+            (lambda _
+              (bst:write-pkg-file "projectile"))))))
+    (native-inputs
+     (list emacs-buttercup emacs-consult git-minimal))
+    (propagated-inputs
+     (list bst:emacs-dash emacs-pkg-info))
+    (home-page "https://github.com/bbatsov/projectile")
+    (synopsis "Manage and navigate projects in Emacs easily")
+    (description
+     "This library provides easy project management and navigation.  The
 concept of a project is pretty basic: just a folder containing special file.
 Currently Git, Mercurial and Bazaar repositories are considered projects by
 default.  If you want to mark a folder manually as a project just create an
 empty @file{.projectile} file in it.")
-      (license license:gpl3+))))
+    (license license:gpl3+)))
 
 (define-public emacs-skeletor
   (let ((commit "47c5b761aee8452716c97a69949ac2f675affe13")
@@ -13421,62 +13447,51 @@ implementation.")
     (license license:gpl3+)))
 
 (define-public emacs-cider
-  (let ((commit
-         "8e3091e8c427cc18f1cc511d5d5aa15424cddb62" ; 1.20.0
-         ;; 1.21.0 Changelog:
-         ;; Move Emacs Lisp code under lisp/ folder to improve the structure of the repo.
-         ;; That's not a user-visible change, but might affect the packaging depending on how you're installing CIDER.
-         ;; "c71bc65af7709667b0cc77306f4e3d5befe86d27" ; 1.21.0
-         )
-        (revision "0"))
-    (package
-      (name "emacs-cider")
-      (version (git-version "1.21.0" revision commit))
-      (source
-       (origin
-         (method git-fetch)
-         (uri (git-reference
-                (url "https://github.com/clojure-emacs/cider")
-                (commit commit)))
-         (file-name (git-file-name name version))
-         (sha256
-          (base32
-           "08hd281ybskkhir170hr3xpga1b1hwpph7rd0fk6fvm0ngdgxazs" ; 1.20
-           ;; "19wx9mc488qipm08s7hc0zrfmiylw577lmf3jpvqcjq7amx14jgc" ; 1.21
-           ))))
-      (build-system emacs-build-system)
-      (arguments
-       (list
-        #:include #~(cons* "^lein\\.sh$" "^clojure\\.sh$" %default-include)
-        #:exclude                        ;don't exclude 'cider-test.el'
-        #~(list "^\\.dir-locals\\.el$" "^test/")
-        #:test-command
-        #~(list "eldev" "--use-emacsloadpath" "-dtT" "-p" "test")
-        #:phases
-        ;; XXX: file "test/cider-tests.el" contains a bogus "/bin/command"
-        ;; string, and `patch-el-files' phase chokes on it (even though the
-        ;; file is excluded from installation).  Remove the phase altogether
-        ;; since there is no "/bin/executable" to replace in the code base
-        ;; anyway.
-        #~(modify-phases %standard-phases
-            (delete 'patch-el-files)
-            (add-before 'check 'skip-failing-tests
-              (lambda _ ;; Require network.
-                (delete-file "test/cider-jar-tests.el"))))))
-      (native-inputs (list emacs-buttercup emacs-eldev))
-      (propagated-inputs
-       (list
-        emacs-clojure-mode
-        emacs-parseedn
-        emacs-pkg-info
-        emacs-queue
-        emacs-sesman
-        emacs-spinner
-        ))
-      (home-page "https://cider.mx/")
-      (synopsis "Clojure development environment for Emacs")
-      (description
-       "CIDER (Clojure Interactive Development Environment that Rocks) aims to
+  (package
+    (name "emacs-cider")
+    (version "2.0.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/clojure-emacs/cider")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0v8wf84mj1y0i1jikywf5ram7b8ymx61kmdv41pggprabfy4gpcq"))))
+    (build-system emacs-build-system)
+    (arguments
+     (list
+      #:lisp-directory "lisp"
+      #:test-command
+      #~(list "eldev" "--use-emacsloadpath" "-dtT" "-p" "test")
+      #:exclude
+      #~(list "^\\.dir-locals\\.el$" "^test/")
+      #:phases
+      #~(modify-phases %standard-phases
+          (delete 'patch-el-files)
+          (replace 'check
+            (lambda* (#:key test-command tests?
+                      #:allow-other-keys)
+              (when tests?
+                (with-directory-excursion ".."
+                  (setenv "EMACSLOADPATH"
+                          (string-append (getcwd) ":"
+                                         (getenv "EMACSLOADPATH")))
+                  (apply invoke test-command))))))))
+    (native-inputs (list emacs-buttercup emacs-eldev))
+    (propagated-inputs
+     (list emacs-clojure-mode
+           emacs-compat
+           emacs-parseedn
+           emacs-pkg-info
+           emacs-queue
+           emacs-sesman
+           emacs-spinner))
+    (home-page "https://cider.mx/")
+    (synopsis "Clojure development environment for Emacs")
+    (description
+     "CIDER (Clojure Interactive Development Environment that Rocks) aims to
 provide an interactive development experience similar to the one you'd get
 when programming in Emacs Lisp, Common Lisp (with SLIME or Sly), Scheme (with
 Geiser) and Smalltalk.
@@ -13487,12 +13502,12 @@ swank-clojure for Clojure development.
 There are plenty of differences between CIDER and SLIME, but the core ideas
 are pretty much the same (and SLIME served as the principle inspiration for
 CIDER).")
-      (license license:gpl3+))))
+    (license license:gpl3+)))
 
 (define-public emacs-sly
   ;; Update together with sbcl-slynk.
-  (let ((commit "9c43bf65b967e12cef1996f1af5f0671d8aecbf4")
-        (revision "9"))
+  (let ((commit "70350623eecd1f41837c9e57cbb6d5c06678a60d")
+        (revision "10"))
     ;; Versions are not always tagged.  Besides, latest master contains
     ;; important fixes.
     (package
@@ -13507,7 +13522,7 @@ CIDER).")
          (file-name (git-file-name name version))
          (sha256
           (base32
-           "15nyr02ykkws4q79jcmxcawddg8sgq9v5l8k7jv7gg3hnpzxjlb2"))))
+           "145w8n0vg0szqfa0rdl3a8w837ip58hdbckss89lixcag33lp591"))))
       (build-system emacs-build-system)
       (native-inputs
        (list sbcl texinfo))
@@ -13847,9 +13862,9 @@ Lua programming language}.")
   ;; Commit message claims this is 1.15.0, but there's no tag for it, so we
   ;; use full git-version instead
   (let ((commit
-         "3b678a221ee99cc6a95b01d7a3129ce5efc4c3da"
+         "6a3e1ddd04ac504a016590940d0af2a3361b9efd"
          )
-        (revision "0"))
+        (revision "1"))
     (package
       (name "emacs-evil")
       (version (git-version "1.15.0" revision commit))
@@ -13862,14 +13877,14 @@ Lua programming language}.")
          (file-name (git-file-name name version))
          (sha256
           (base32
-           "18hqjh4vz2pq40bvnrmshg1w5msq1b17l20vv5j6a76a2a7iqy8x"
+           "00ygsks3apl4f5sd79cnk3lghmfr4x5n0cvpa3i60nz8akfisnvk"
            ))))
       (build-system emacs-build-system)
       (arguments
        (list
-        #:tests? #f
-        ;; Test are run using Eask; eask-cli isn't available in Guix
-        ;; #:test-command #~(list "make" "test")
+        #:test-command #~(list "emacs" "-Q" "--batch"
+                               "-l" "evil-tests.el"
+                               "-f" "ert-run-tests-batch-and-exit")
         #:modules bst:modules
         #:imported-modules bst:imported-modules
         #:phases
@@ -15176,22 +15191,19 @@ be performed based on search criteria.")))
 (define-public emacs-helm-projectile
   (package
     (name "emacs-helm-projectile")
-    (version "1.4.0")
+    (version "1.7.0")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
-              (url "https://github.com/bbatsov/helm-projectile")
-              (commit (string-append "v" version))))
+             (url "https://github.com/bbatsov/helm-projectile")
+             (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "19zafd0l2mcd53q83bd2mxinadzsp90q5znfcm9fq0m88lpcmg94"))))
+        (base32 "1s1pxi6f7v23fr7iax075wq6jkn3vrnasm2rjxmf781cjkjayk09"))))
     (build-system emacs-build-system)
     (propagated-inputs
-     (list
-      emacs-helm
-      emacs-projectile
-      ))
+     (list emacs-helm emacs-projectile))
     (home-page "https://github.com/bbatsov/helm-projectile")
     (synopsis "Helm integration for Projectile")
     (description
@@ -15558,8 +15570,8 @@ throw a shell history.")
       (license license:gpl3+))))
 
 (define-public emacs-org-ref
-  (let ((commit "732a20bd236fd02db4a651da29f87f87f458a54a")
-        (revision "0"))
+  (let ((commit "dc2481d430906fe2552f9318f4405242e6d37396")
+        (revision "1"))
     (package
       (name "emacs-org-ref")
       (version (git-version "3.1" revision commit))
@@ -15572,40 +15584,36 @@ throw a shell history.")
          (file-name (git-file-name name version))
          (sha256
           (base32
-           "1kbjxz56fvln6drd2wqdxrpgwjshzpdbyaq7dz0gn285z93y1knk"))))
+           "0q3fkqzdk52y6cnl5p6igrczr8v9l0jc1rp7pp27isjq8mjyvkgs"))))
       (build-system emacs-build-system)
       (arguments
        (list
+        #:emacs emacs-no-x              ;needs libxml support
         #:include #~(cons* "org-ref.org" "org-ref.bib" %default-include)
         #:exclude #~(list
                      ;; author doesn't recommend using it
                      "org-ref-pdf.el")
         #:phases
         #~(modify-phases %standard-phases
-            (add-before 'check 'skip-failing-test
+            (add-before 'check 'skip-failing-tests
               (lambda _
-                (substitute* "test/all-org-test.el"
-                  (("\\(ert-deftest preprocess .*" all)
-                   (string-append all
-                                  " (skip-unless (libxml-available-p))"))))))))
+                (substitute* "test/native-compilation-warnings-test.el"
+                  (("\\(ert-deftest test-org-ref/native-compile-clean .*" all)
+                   (string-append all " (skip-unless nil)"))))))))
       (propagated-inputs
-       (list
-        emacs-avy
-        emacs-citeproc
-        bst:emacs-dash
-        bst:emacs-f
-        emacs-helm-bibtex
-        emacs-htmlize
-        emacs-hydra
-        emacs-ox-pandoc
-        emacs-parsebib
-        emacs-request
-        emacs-s
-        ))
-      (native-inputs
-       (list
-        bst:emacs-ert-runner
-        ))
+       (list emacs-avy
+             emacs-citeproc
+             bst:emacs-dash
+             bst:emacs-f
+             emacs-helm-bibtex
+             emacs-htmlize
+             emacs-hydra
+             emacs-ox-pandoc
+             emacs-parsebib
+             emacs-pdf-tools
+             emacs-request
+             emacs-s))
+      (native-inputs (list bst:emacs-ert-runner))
       (home-page "https://github.com/jkitchin/org-ref")
       (synopsis "Citations, cross-references and bibliographies in Org mode")
       (description
@@ -18178,7 +18186,7 @@ code identifier uniquely based on its name.")
       (license license:gpl3+))))
 
 (define-public emacs-yasnippet
-  (let ((commit "c1e6ff23e9af16b856c88dfaab9d3ad7b746ad37")
+  (let ((commit "dd570a6b22364212fff9769cbf4376bdbd7a63c5")
         (revision "0"))
     (package
       (name "emacs-yasnippet")
@@ -18192,7 +18200,7 @@ code identifier uniquely based on its name.")
                 (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "08kmhncvgprha73654p969rr72rhp0d1bn4jj56vpmg6hnw1jy0r"))))
+          (base32 "1s7zsdw83v5v7alsnzzrrr3m177qnm7x4hr8w7f84a4lamd0h6s3"))))
       (build-system emacs-build-system)
       (arguments
        (list

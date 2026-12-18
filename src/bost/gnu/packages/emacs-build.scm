@@ -123,45 +123,43 @@ Expectations, but it can be used in other contexts.")
       (license license:gpl3+))))
 
 (define-public emacs-f
-  (let ((commit "931b6d0667fe03e7bf1c6c282d6d8d7006143c52")
-        (revision "0"))
-    (package
-      (name "emacs-f")
-      (version (git-version "0.21.0" revision commit))
-      (source
-       (origin
-         (method git-fetch)
-         (uri (git-reference
-                (url "https://github.com/rejeep/f.el.git")
-                (commit commit)))
-         (file-name (git-file-name name version))
-         (sha256
-          (base32
-           "0ccrcfhqfbv9qff38sfym69mai7k7z89yndi6nip8wi5hpd2addc"))))
-      (build-system emacs-build-system)
-      ;; circular dependency on ert-runner
-      (arguments
-       (list
-        #:tests? #f
-        #:modules modules
-        #:imported-modules imported-modules
-        #:phases
-        #~(modify-phases %standard-phases
-            (add-after 'ensure-package-description 'add-needed-pkg-descriptions
-              (lambda* (#:key outputs #:allow-other-keys)
-                (bst:write-pkg-file "f")
-                (bst:write-pkg-file "f-shortdoc")
-                )))))
-      (propagated-inputs
-       (list
-        emacs-s
-        emacs-dash
-        ))
-      (home-page "https://github.com/rejeep/f.el")
-      (synopsis "Emacs API for working with files and directories")
-      (description "This package provides an Emacs library for working with
+  (package
+    (name "emacs-f")
+    (version "0.21.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/rejeep/f.el")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32
+         "0ccrcfhqfbv9qff38sfym69mai7k7z89yndi6nip8wi5hpd2addc"))))
+    (build-system emacs-build-system)
+    ;; circular dependency on ert-runner
+    (arguments
+     (list
+      #:tests? #f
+      #:modules modules
+      #:imported-modules imported-modules
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'ensure-package-description 'add-needed-pkg-descriptions
+            (lambda* (#:key outputs #:allow-other-keys)
+              (bst:write-pkg-file "f")
+              (bst:write-pkg-file "f-shortdoc")
+              )))))
+    (propagated-inputs
+     (list
+      emacs-s
+      emacs-dash
+      ))
+    (home-page "https://github.com/rejeep/f.el")
+    (synopsis "Emacs API for working with files and directories")
+    (description "This package provides an Emacs library for working with
 files and directories.")
-      (license license:gpl3+))))
+    (license license:gpl3+)))
 
 (define-public emacs-undercover
   (package
